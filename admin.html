@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Sistem Pelaporan JPZIS</title>
+    
+    <link rel="icon" type="image/png" href="logo.png">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+   
+    <style>
+        :root { --nu-green: #019267; --nu-green-hover: #007652; }
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .bg-nu { background-color: var(--nu-green) !important; color: white; }
+        .text-nu { color: var(--nu-green) !important; }
+        .btn-nu { background-color: var(--nu-green); color: white; border: none; }
+        .btn-nu:hover { background-color: var(--nu-green-hover); color: white; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .card-header { background-color: white; border-bottom: 2px solid #f0f0f0; border-radius: 12px 12px 0 0 !important; font-weight: bold; }
+        .table-laporan th, .table-laporan td { vertical-align: middle; border: 1px solid #dee2e6; }
+        .table-laporan thead { background-color: #f8f9fa; font-weight: 600; text-align: center; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-nu sticky-top shadow-sm">
+    <div class="container d-flex justify-content-between">
+        <span class="navbar-brand mb-0 h1 fw-bold">
+            <i class="bi bi-shield-lock me-2"></i> Area Admin UPZIS
+        </span>
+    </div>
+</nav>
+
+<div id="adminView" class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <button class="btn btn-outline-secondary rounded-pill px-4" onclick="window.location.href='index.html'">
+            <i class="bi bi-arrow-left me-2"></i> Kembali ke Form
+        </button>
+        </div>
+
+    <div class="card p-3 border-0 bg-nu text-white shadow">
+        <div class="card-body text-center">
+            <h6 class="text-white-50 text-uppercase fw-bold mb-3">Total Hak Amil Masuk</h6>
+            <div class="row">
+                <div class="col-6 border-end border-light border-opacity-25">
+                    <h2 class="fw-bold mb-0" id="dashAmilBeras">0 <span class="fs-5 fw-normal">Kg</span></h2>
+                    <small class="text-white-50">Total Beras</small>
+                </div>
+                <div class="col-6">
+                    <h2 class="fw-bold mb-0" id="dashAmilUang">Rp 0</h2>
+                    <small class="text-white-50">Total Uang Tunai</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-4 shadow-sm">
+        <div class="kop-surat text-center">
+            <h5 class="mb-1">MASTER REKAPITULASI PENERIMAAN & PENYALURAN</h5>
+            <h6 class="mb-1">TINGKAT UPZIS DESA NGAJUM</h6>
+        </div>
+        <h6 class="fw-bold mt-4 text-nu"><i class="bi bi-box-arrow-in-down me-2"></i>A. PENERIMAAN GLOBAL</h6>
+        <div class="table-responsive mb-4"><table class="table table-laporan" id="rekapPenerimaan"></table></div>
+        <h6 class="fw-bold mt-5 text-nu"><i class="bi bi-box-arrow-up me-2"></i>B. PENYALURAN GLOBAL</h6>
+        <div class="table-responsive"><table class="table table-laporan" id="rekapPenyaluran"></table></div>
+    </div>
+
+    <div class="card p-4 shadow-sm mt-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold text-nu mb-0"><i class="bi bi-list-check me-2"></i>DAFTAR LAPORAN INDIVIDUAL</h6>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-5"><input type="text" id="searchNama" class="form-control" placeholder="🔍 Cari nama JPZIS..."></div>
+            <div class="col-md-4">
+                <select id="filterKategori" class="form-select">
+                    <option value="">Semua Kategori</option>
+                    <option value="JPZIS">JPZIS</option>
+                    <option value="Masjid">Masjid</option>
+                    <option value="Mushallah">Mushallah</option>
+                    <option value="Sekolah">Sekolah</option>
+                    <option value="Madrasah">Madrasah</option>
+                    <option value="Pondok Pesantren">Pondok Pesantren</option>
+                </select>
+            </div>
+            <div class="col-md-3"><button class="btn btn-secondary w-100" onclick="resetFilter()">Reset</button></div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-laporan">
+                <thead>
+                    <tr>
+                        <th>NO</th>
+                        <th>Nama JPZIS</th>
+                        <th>Kategori</th>
+                        <th>Tanggal</th>
+                        <th>Beras (Kg)</th>
+                        <th>Uang (Rp)</th>
+                        <th>Aksi</th> </tr>
+                </thead>
+                <tbody id="bodyDaftarLaporan"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div style="width: 0; height: 0; overflow: hidden;">
+    <div id="printIndividuArea" style="width: 1123px; font-family: 'Times New Roman', serif; color: black;">
+        <div style="width: 1123px; height: 790px; background-image: url('LAZIZ.jpg'); background-size: cover; background-position: center; padding: 40px; box-sizing: border-box; position: relative; page-break-after: always; break-after: page;">
+            <div style="background-color: rgba(255, 255, 255, 0); border: 3px solid #019267; border-radius: 15px; width: 100%; height: 100%; padding: 30px 40px; box-sizing: border-box; position: relative;">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <div style="font-size: 24px; font-weight: bold; color: #01926700; letter-spacing: 1px;">FORMAT TANDA TERIMA 3 PAKET HAK AMIL</div>
+                    <div style="font-size: 18px; font-weight: bold; color: #01926700; margin-top: 5px; letter-spacing: 1px;">DARI JPZIS KE UPZIS RANTING</div>
+                </div>
+                <div style="text-align: center; border-bottom: 3px solid black; padding-bottom: 25px; margin-bottom: 30px;">
+                    <div style="font-size: 32px; font-weight: bold; letter-spacing: 3px; border: 2px solid rgba(0, 0, 0, 0); padding: 12px 40px; display: inline-block; background-color: rgba(255, 255, 255, 0);"> </div>
+                </div>
+                <div style="width: 100%; clear: both;">
+                    <div style="width: 48%; float: left;">
+                        <table style="width: 100%; font-size: 18px; line-height: 2;">
+                            <tr><td style="width: 25%;">Tanggal</td><td style="width: 2%;">:</td><td style="border-bottom: 1px dotted black; font-weight: bold;" id="pdfTanggal"></td></tr>
+                            <tr><td colspan="3" style="padding-top: 15px;">Telah kami terima dari :</td></tr>
+                            <tr><td>Nama JPZIS</td><td>:</td><td style="border-bottom: 1px dotted black; font-weight: bold;" id="pdfNama"></td></tr>
+                            <tr>
+                                <td colspan="3" style="font-size: 15px; font-style: italic; padding-left: 5%;">
+                                    (JPZIS/Masjid/Mushallah/Sekolah/Madrasah/Ponpes)<br>
+                                    <span style="font-weight: bold; font-style: normal; font-size: 16px; color: #019267;">&rarr; Kategori Pilihan: <span id="pdfKategori"></span></span>
+                                </td>
+                            </tr>
+                            <tr><td>Alamat</td><td>:</td><td style="border-bottom: 1px dotted black;" id="pdfAlamat"></td></tr>
+                            <tr><td>Telp</td><td>:</td><td style="border-bottom: 1px dotted black;" id="pdfHp"></td></tr>
+                        </table>
+                    </div>
+                    <div style="width: 48%; float: right;">
+                        <div style="font-size: 18px; font-weight: bold; margin-bottom: 10px;">Tiga Paket Hak Amil berupa:</div>
+                        <table style="width: 100%; font-size: 18px; line-height: 2;">
+                            <tr><td style="width: 5%;">1.</td><td style="width: 40%;">Beras Sebanyak</td><td style="width: 2%;">:</td><td style="border-bottom: 1px dotted black; font-weight: bold; color: #d9534f;"><span id="pdfBeras"></span> Kg</td></tr>
+                            <tr><td style="width: 5%;">2.</td><td style="width: 40%;">Uang Sebanyak</td><td style="width: 2%;">:</td><td style="border-bottom: 1px dotted black; font-weight: bold; color: #d9534f;">Rp <span id="pdfUang"></span></td></tr>
+                        </table>
+                        <div style="margin-top: 35px; border: 2px dashed #019267; border-radius: 10px; padding: 20px; font-size: 16px; text-align: center; font-style: italic; background-color: rgba(1, 146, 103, 0.05); line-height: 1.6;">
+                            "Semoga Allah SWT memberikan pahala atas apa yang telah anda berikan. Semoga Allah melimpahkan berkah atas harta yang anda simpan dan menjadikannya pembersih bagi anda"
+                        </div>
+                    </div>
+                </div>
+                <table style="width: 100%; position: absolute; bottom: 40px; left: 0; padding: 0 40px; box-sizing: border-box; border-collapse: collapse;">
+                    <tr>
+                        <td style="width: 50%; text-align: center; vertical-align: bottom;">
+                            <div style="font-size: 18px; font-weight: bold;">PENYETOR</div>
+                            <div style="font-size: 16px; margin-top: 10px; margin-bottom: 90px;">Ttd</div>
+                            <div style="font-size: 18px; font-weight: bold;">( ................................... )</div>
+                        </td>
+                        <td style="width: 50%; text-align: center; vertical-align: bottom;">
+                            <div style="font-size: 18px; font-weight: bold;">PENERIMA</div>
+                            <div style="font-size: 16px; margin-top: 10px; margin-bottom: 90px;">Ttd</div>
+                            <div style="font-size: 18px; font-weight: bold;">( ................................... )</div>
+                        </td>
+                    </tr>
+                </table>
+                <div style="position: absolute; bottom: 20px; right: 40px; font-size: 14px; font-style: italic; font-weight: bold;">*Dicetak otomatis - Lembar 1</div>
+            </div>
+        </div>
+        <div id="pdfPage2" style="width: 1123px; height: 790px; background-image: url('bg-laporan.jpg'); background-size: cover; background-position: center; padding: 40px; box-sizing: border-box; position: relative;">
+            <div style="background-color: rgba(255, 255, 255, 0); border: 3px solid #019267; border-radius: 15px; width: 100%; height: 100%; padding: 25px 40px; box-sizing: border-box; position: relative;">
+                <div style="text-align: center; border-bottom: 3px solid black; padding-bottom: 15px; margin-bottom: 20px;">
+                    <div style="font-size: 26px; font-weight: bold; letter-spacing: 2px; color: #019267; visibility: hidden;">RINCIAN PENERIMAAN DAN PENYALURAN ZIS</div>
+                    <div style="font-size: 20px; font-weight: bold; margin-top: 8px; visibility: hidden;">UPZIS DESA NGAJUM <br> ( <span id="pdfNamaToko2"></span> )</div>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <div style="width: 48%;">
+                         <div style="font-weight:bold; margin-bottom:5px; text-align:center; background:#019267; color:white; padding:5px; border-radius:5px 5px 0 0;">RINCIAN PENERIMAAN</div>
+                         <table style="width:100%; border-collapse:collapse; font-size:14px; text-align:center;" border="1">
+                             <thead style="background:#f0f0f0;">
+                                 <tr><th style="padding:8px;">Uraian</th><th>Uang (Rp)</th><th>Beras (Kg)</th><th>Muzakki</th></tr>
+                             </thead>
+                             <tbody id="pdfTbodyPenerimaan"></tbody>
+                         </table>
+                    </div>
+                    <div style="width: 48%;">
+                         <div style="font-weight:bold; margin-bottom:5px; text-align:center; background:#019267; color:white; padding:5px; border-radius:5px 5px 0 0;">RINCIAN PENYALURAN</div>
+                         <table style="width:100%; border-collapse:collapse; font-size:14px; text-align:center;" border="1">
+                             <thead style="background:#f0f0f0;">
+                                 <tr><th style="padding:6px;">Asnaf</th><th style="padding:6px;">Uang (Rp)</th><th style="padding:6px;">Beras (Kg)</th><th style="padding:6px;">Mustahiq</th></tr>
+                             </thead>
+                             <tbody id="pdfTbodyPenyaluran"></tbody>
+                         </table>
+                    </div>
+                </div>
+                <table style="width: 100%; position: absolute; bottom: 25px; left: 0; padding: 0 40px; box-sizing: border-box; border-collapse: collapse;">
+                    <tr>
+                        <td style="width: 50%; text-align: center; vertical-align: bottom;">
+                            <div style="font-size: 16px; font-weight: bold;">PENGURUS JPZIS</div>
+                            <div style="font-size: 16px; font-weight: bold; margin-top: 70px;">( ................................... )</div>
+                        </td>
+                        <td style="width: 50%; text-align: center; vertical-align: bottom;">
+                            <div style="font-size: 16px; font-weight: bold;">PETUGAS UPZIS RANTING</div>
+                            <div style="font-size: 16px; font-weight: bold; margin-top: 70px;">( ................................... )</div>
+                        </td>
+                    </tr>
+                </table>
+                <div style="position: absolute; bottom: 15px; right: 40px; font-size: 12px; font-style: italic; font-weight: bold; color: #555;">*Dicetak otomatis - Lembar 2</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// --- KONFIGURASI FIREBASE ---
+const firebaseConfig = {
+  apiKey: "AIzaSyD77Y1iMmzMSG0x0Sy061iKnMjZNCZl2Wg",
+  authDomain: "lazizngajum-c2973.firebaseapp.com",
+  databaseURL: "https://lazizngajum-c2973-default-rtdb.firebaseio.com",
+  projectId: "lazizngajum-c2973",
+  storageBucket: "lazizngajum-c2973.firebasestorage.app",
+  messagingSenderId: "904540186444",
+  appId: "1:904540186444:web:2bfddd485362a51bd751e9"
+};
+
+const HARGA_BERAS_PER_KG = 15000; 
+const PASSWORD_ADMIN = "password123"; 
+
+const listPenerimaan = [
+    { id: 'maal', nama: 'Zakat Maal' }, { id: 'fitrah', nama: 'Zakat Fitrah' },
+    { id: 'fidyah', nama: 'Fidyah' }, { id: 'infaq', nama: 'Infaq' }, { id: 'shodaqoh', nama: 'Shodaqoh' }
+];
+const listPenyaluran = ["Fakir","Miskin","Amil","Muallaf","Riqob","Gharim","Fisabilillah","Ibnu Sabil"];
+
+let rtdb = null; 
+let laporanList = []; 
+let listenerRef = null;
+
+window.onload = function() {
+    const pass = prompt("Masukkan Password UPZIS Ngajum:");
+    if (pass !== PASSWORD_ADMIN) { 
+        if(pass !== null) alert("Password Salah!"); 
+        window.location.href = 'index.html'; 
+        return; 
+    }
+
+    firebase.initializeApp(firebaseConfig);
+    rtdb = firebase.database();
+
+    if (!listenerRef) {
+        listenerRef = rtdb.ref('laporanJPZIS').on('value', snap => {
+            laporanList = [];
+            snap.forEach(child => {
+                laporanList.push({docId: child.key, ...child.val()});
+            });
+            renderDashboardAdmin(); 
+        });
+    }
+};
+
+function formatRp(angka) { return angka ? "Rp " + angka.toLocaleString('id-ID') : "-"; }
+
+function hitungTotalPenerimaan(lap) {
+    let u=0, b=0, m=0;
+    listPenerimaan.forEach(item => {
+        const p = lap.penerimaan?.[item.id] || {u:0,b:0,m:0};
+        u += p.u; b += p.b; m += p.m;
+    });
+    return {totalJumlah: u + b*HARGA_BERAS_PER_KG, totalMuzakki: m};
+}
+
+// Menghitung angka-angka rekapitulasi layar Master
+function renderDashboardAdmin() {
+    let totalBeras = 0, totalUang = 0;
+    let pGlobal = {}, sGlobal = {};
+    
+    listPenerimaan.forEach(i => pGlobal[i.id] = {u:0,b:0,m:0});
+    listPenyaluran.forEach(a => sGlobal[a] = {u:0,b:0,m:0});
+
+    laporanList.forEach(lap => {
+        totalBeras += lap.amilBeras || 0;
+        totalUang += lap.amilUang || 0;
+        listPenerimaan.forEach(i => {
+            pGlobal[i.id].u += lap.penerimaan?.[i.id]?.u || 0;
+            pGlobal[i.id].b += lap.penerimaan?.[i.id]?.b || 0;
+            pGlobal[i.id].m += lap.penerimaan?.[i.id]?.m || 0;
+        });
+        listPenyaluran.forEach(a => {
+            sGlobal[a].u += lap.penyaluran?.[a]?.u || 0;
+            sGlobal[a].b += lap.penyaluran?.[a]?.b || 0;
+            sGlobal[a].m += lap.penyaluran?.[a]?.m || 0;
+        });
+    });
+
+    document.getElementById('dashAmilBeras').innerText = totalBeras;
+    document.getElementById('dashAmilUang').innerText = formatRp(totalUang);
+
+    renderRekapTables(pGlobal, sGlobal);
+    filterAndRender();
+}
+
+function renderRekapTables(pGlobal, sGlobal) {
+    let htmlP = `<thead><tr><th>Uraian</th><th>Uang (Rp)</th><th>Beras (Kg)</th><th>Muzakki</th><th>Nominal Konversi (Rp)</th></tr></thead><tbody>`;
+    let totP_u=0, totP_b=0, totP_m=0, totP_k=0;
+    listPenerimaan.forEach(i => {
+        let v = pGlobal[i.id], k = v.u + (v.b * HARGA_BERAS_PER_KG);
+        totP_u += v.u; totP_b += v.b; totP_m += v.m; totP_k += k;
+        htmlP += `<tr><td>${i.nama}</td><td class="text-end">${formatRp(v.u)}</td><td class="text-center">${v.b}</td><td class="text-center">${v.m}</td><td class="text-end fw-bold">${formatRp(k)}</td></tr>`;
+    });
+    htmlP += `<tr class="table-success fw-bold"><td>TOTAL</td><td class="text-end">${formatRp(totP_u)}</td><td class="text-center">${totP_b}</td><td class="text-center">${totP_m}</td><td class="text-end">${formatRp(totP_k)}</td></tr></tbody>`;
+    document.getElementById('rekapPenerimaan').innerHTML = htmlP;
+
+    let htmlS = `<thead><tr><th>Asnaf</th><th>Uang (Rp)</th><th>Beras (Kg)</th><th>Mustahiq</th><th>Nominal Konversi (Rp)</th></tr></thead><tbody>`;
+    let totS_u=0, totS_b=0, totS_m=0, totS_k=0;
+    listPenyaluran.forEach(a => {
+        let v = sGlobal[a], k = v.u + (v.b * HARGA_BERAS_PER_KG);
+        totS_u += v.u; totS_b += v.b; totS_m += v.m; totS_k += k;
+        htmlS += `<tr><td>${a}</td><td class="text-end">${formatRp(v.u)}</td><td class="text-center">${v.b}</td><td class="text-center">${v.m}</td><td class="text-end fw-bold">${formatRp(k)}</td></tr>`;
+    });
+    htmlS += `<tr class="table-warning fw-bold"><td>TOTAL</td><td class="text-end">${formatRp(totS_u)}</td><td class="text-center">${totS_b}</td><td class="text-center">${totS_m}</td><td class="text-end">${formatRp(totS_k)}</td></tr></tbody>`;
+    document.getElementById('rekapPenyaluran').innerHTML = htmlS;
+}
+
+document.getElementById('searchNama').addEventListener('input', filterAndRender);
+document.getElementById('filterKategori').addEventListener('change', filterAndRender);
+
+function filterAndRender() {
+    const search = document.getElementById('searchNama').value.toLowerCase().trim();
+    const kat = document.getElementById('filterKategori').value;
+    
+    let filtered = laporanList.filter(lap => {
+        const namaOk = !search || (lap.nama || '').toLowerCase().includes(search);
+        const katOk = !kat || lap.kategori === kat;
+        return namaOk && katOk;
+    }).sort((a,b) => new Date(b.tanggal) - new Date(a.tanggal)); 
+
+    const tbody = document.getElementById('bodyDaftarLaporan');
+    tbody.innerHTML = '';
+    
+    filtered.forEach((lap, i) => {
+        // Tombol aksi ditambahkan di sebelah kanan tiap baris JPZIS yang dicari
+        tbody.innerHTML += `
+        <tr>
+            <td>${i+1}</td>
+            <td class="fw-bold">${lap.nama}</td>
+            <td><span class="badge bg-nu">${lap.kategori}</span></td>
+            <td>${lap.tanggal}</td>
+            <td class="text-center">${lap.amilBeras || 0}</td>
+            <td class="text-end">${formatRp(lap.amilUang)}</td>
+            <td class="text-center">
+                <button class="btn btn-sm btn-warning fw-bold" onclick="cetakIndividu('${lap.docId}')">
+                    <i class="bi bi-printer-fill me-1"></i> Cetak Laporan
+                </button>
+            </td>
+        </tr>`;
+    });
+}
+
+function resetFilter() {
+    document.getElementById('searchNama').value = '';
+    document.getElementById('filterKategori').value = '';
+    filterAndRender();
+}
+
+// --- FUNGSI CETAK LAPORAN INDIVIDU ---
+function cetakIndividu(docId) {
+    // 1. Cari data JPZIS yang spesifik berdasarkan tombol baris yang di klik
+    const lap = laporanList.find(x => x.docId === docId);
+    if(!lap) return;
+
+    // 2. Suntikkan Identitas ke dalam Template (sama dengan index)
+    document.getElementById('pdfNama').innerText = lap.nama;
+    document.getElementById('pdfNamaToko2').innerText = lap.nama;
+    document.getElementById('pdfTanggal').innerText = lap.tanggal;
+    document.getElementById('pdfKategori').innerText = lap.kategori;
+    document.getElementById('pdfAlamat').innerText = lap.alamat || '-';
+    document.getElementById('pdfHp').innerText = lap.hp;
+    document.getElementById('pdfBeras').innerText = lap.amilBeras || 0;
+    document.getElementById('pdfUang').innerText = (lap.amilUang || 0).toLocaleString('id-ID');
+
+    // 3. Bangun struktur HTML untuk Tabel Kiri (Penerimaan)
+    let htmlP = '';
+    listPenerimaan.forEach(item => {
+        let u = lap.penerimaan?.[item.id]?.u || 0;
+        let b = lap.penerimaan?.[item.id]?.b || 0;
+        let m = lap.penerimaan?.[item.id]?.m || 0;
+        htmlP += `<tr><td style="text-align:left; padding:8px; font-weight:bold;">${item.nama}</td><td style="text-align:right; padding:8px;">${formatRp(u)}</td><td>${b}</td><td>${m}</td></tr>`;
+    });
+    document.getElementById('pdfTbodyPenerimaan').innerHTML = htmlP;
+
+    // 4. Bangun struktur HTML untuk Tabel Kanan (Penyaluran)
+    let htmlS = '';
+    listPenyaluran.forEach(a => {
+        let u = lap.penyaluran?.[a]?.u || 0;
+        let b = lap.penyaluran?.[a]?.b || 0;
+        let m = lap.penyaluran?.[a]?.m || 0;
+        htmlS += `<tr><td style="text-align:left; padding:8px; font-weight:bold;">${a}</td><td style="text-align:right; padding:8px;">${formatRp(u)}</td><td>${b}</td><td>${m}</td></tr>`;
+    });
+    document.getElementById('pdfTbodyPenyaluran').innerHTML = htmlS;
+
+    // 5. Eksekusi Print (Mirip mekanisme Tanda Terima)
+    const printElement = document.getElementById('printIndividuArea');
+    const opt = {
+        margin:       0, // Tetap 0 agar gambar full background
+        filename:     'Laporan-ZIS-' + lap.nama + '.pdf',
+        image:        { type: 'jpeg', quality: 1 },
+        html2canvas:  { scale: 2, useCORS: true, scrollY: 0, scrollX: 0 },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    };
+    html2pdf().set(opt).from(printElement).save();
+}
+</script>
+</body>
+</html>
